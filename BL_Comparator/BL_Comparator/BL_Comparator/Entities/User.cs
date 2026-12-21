@@ -35,6 +35,8 @@ namespace BL_Comparator.Entities
         /// </summary>
         public DateTime? VerificationCodeExpiresAt { get; set; }
 
+        public ICollection<SavedComparison> SavedComparisons { get; set; } = [];
+
         public int RoleId { get; set; }
         public Role Role { get; set; } = default!;
 

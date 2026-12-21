@@ -9,6 +9,14 @@ namespace BL_Comparator.Data
     {
         public DbSet<User> Users => Set<User>();
         public DbSet<Role> Roles => Set<Role>();
+        public DbSet<Brand> Brands => Set<Brand>();
+        public DbSet<Category> Categories => Set<Category>();
+        public DbSet<AttributeDefinition> AttributeDefinitions => Set<AttributeDefinition>();
+        public DbSet<Product> Products => Set<Product>();
+        public DbSet<ProductPriceTier> ProductPriceTiers => Set<ProductPriceTier>();
+        public DbSet<ProductAttributeValue> ProductAttributeValues => Set<ProductAttributeValue>();
+        public DbSet<SavedComparison> SavedComparisons => Set<SavedComparison>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
