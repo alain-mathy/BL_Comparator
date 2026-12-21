@@ -60,6 +60,8 @@ builder.Services.AddScoped<IBrandService, ServerBrandService>();
 builder.Services.AddScoped<ICategoryService, ServerCategoryService>();
 builder.Services.AddScoped<IProductService, ServerProductService>();
 builder.Services.AddScoped<IComparisonService, ServerComparisonService>();
+builder.Services.AddScoped<ComparisonStateService>();
+builder.Services.AddScoped<CurrencyStateService>();
 
 
 builder.Services.AddScoped<ToastService>();

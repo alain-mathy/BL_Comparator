@@ -26,6 +26,7 @@ builder.Services.AddScoped<IProductService, ClientProductService>();
 builder.Services.AddScoped<IComparisonService, ClientComparisonService>();
 builder.Services.AddScoped<ICloudinaryService, ClientCloudinaryService>();
 builder.Services.AddScoped<ComparisonStateService>();
+builder.Services.AddScoped<CurrencyStateService>();
 
 
 await builder.Build().RunAsync();

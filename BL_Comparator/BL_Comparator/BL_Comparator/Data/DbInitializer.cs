@@ -20,7 +20,7 @@ namespace BL_Comparator.Data
                         Name = "Dell Technologies",
                         Slug = "dell-technologies",
                         Country = "USA",
-                        WebsiteUrl = "https://dell.com",
+                        WebsiteUrl = "https://www.dell.com/fr-be",
                         AverageLeadTimeDays = 3
                     },
                     new()
@@ -28,7 +28,7 @@ namespace BL_Comparator.Data
                         Name = "Lenovo Enterprise",
                         Slug = "lenovo-enterprise",
                         Country = "China",
-                        WebsiteUrl = "https://lenovo.com",
+                        WebsiteUrl = "https://www.lenovo.com/be/fr/",
                         AverageLeadTimeDays = 4
                     },
                     new()
@@ -36,7 +36,7 @@ namespace BL_Comparator.Data
                         Name = "HP Business",
                         Slug = "hp-business",
                         Country = "USA",
-                        WebsiteUrl = "https://hp.com",
+                        WebsiteUrl = "https://www.hp.com/be-fr/home.html",
                         AverageLeadTimeDays = 2
                     },
                     new()
@@ -44,7 +44,7 @@ namespace BL_Comparator.Data
                         Name = "LG Commercial",
                         Slug = "lg-commercial",
                         Country = "South Korea",
-                        WebsiteUrl = "https://lg.com",
+                        WebsiteUrl = "https://www.lg.com/be_fr/",
                         AverageLeadTimeDays = 5
                     }
                 };

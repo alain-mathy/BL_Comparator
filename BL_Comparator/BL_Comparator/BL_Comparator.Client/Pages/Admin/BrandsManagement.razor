@@ -1,0 +1,208 @@
+﻿@page "/admin/brands"
+@rendermode @(new InteractiveAutoRenderMode(prerender: false))
+@attribute [Authorize(Roles = nameof(UserRole.Admin) + "," + nameof(UserRole.Manager))]
+
+<PageTitle>Manage Brands - B2B Back-Office</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0">Brands & Suppliers</h2>
+            <small class="text-muted">Manage B2B manufacturers and average delivery lead times</small>
+        </div>
+        <button class="btn btn-primary d-flex align-items-center gap-2" @onclick="OpenCreateForm">
+            <svg xmlns="http://w3.org" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            New Brand
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="alert @(IsError ? "alert-danger" : "alert-success") alert-dismissible fade show">
+            @StatusMessage
+            <button type="button" class="btn-close" @onclick="() => StatusMessage = null"></button>
+        </div>
+    }
+
+    @if (ShowForm)
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-light fw-bold">
+                @(EditingBrandId.HasValue ? "Edit Brand" : "Create New Brand")
+            </div>
+            <div class="card-body">
+                <EditForm Model="FormModel" OnValidSubmit="SaveBrandAsync">
+                    <DataAnnotationsValidator />
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Brand Name *</label>
+                            <InputText class="form-control" @bind-Value="FormModel.Name" />
+                            <ValidationMessage For="@(() => FormModel.Name)" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Slug (optional)</label>
+                            <InputText class="form-control" @bind-Value="FormModel.Slug" placeholder="auto-generated" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Country</label>
+                            <InputText class="form-control" @bind-Value="FormModel.Country" placeholder="e.g., Germany, USA" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Website URL</label>
+                            <InputText class="form-control" @bind-Value="FormModel.WebsiteUrl" placeholder="https://..." />
+                            <ValidationMessage For="@(() => FormModel.WebsiteUrl)" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Average Lead Time (Days) *</label>
+                            <InputNumber class="form-control" @bind-Value="FormModel.AverageLeadTimeDays" />
+                            <ValidationMessage For="@(() => FormModel.AverageLeadTimeDays)" />
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-success" disabled="@IsSaving">
+                            @(IsSaving ? "Saving..." : "Save Brand")
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" @onclick="CloseForm">Cancel</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    }
+
+    @if (IsLoading)
+    {
+        <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Country</th>
+                            <th>Lead Time</th>
+                            <th>Products</th>
+                            @* <th>Website</th> *@
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var brand in Brands)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@brand.Name</td>
+                                <td>@(brand.Country ?? "-")</td>
+                                <td><span class="badge bg-info text-dark">@brand.AverageLeadTimeDays days</span></td>
+                                <td>@brand.ProductCount</td>
+                                @* <td>
+                                    @if (!string.IsNullOrEmpty(brand.WebsiteUrl))
+                                    {
+                                        <a href="@brand.WebsiteUrl"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           class="text-decoration-none d-inline-flex align-items-center gap-1">
+                                            <span>Visit</span>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                                <path fill-rule="evenodd" d="M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5" />
+                                                <path fill-rule="evenodd" d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z" />
+                                            </svg>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </td> *@
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => OpenEditForm(brand)" title="Edit">
+                                        <svg xmlns="http://w3.org" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                    </button>
+                                    <AuthorizeView Roles="Admin">
+                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteBrandAsync(brand.Id)" title="Delete">
+                                            <svg xmlns="http://w3.org" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                        </button>
+                                    </AuthorizeView>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<BrandDto> Brands = [];
+    private BrandUpsertDto FormModel = new();
+    private int? EditingBrandId;
+    private bool ShowForm;
+    private bool IsLoading = true;
+    private bool IsSaving;
+    private string? StatusMessage;
+    private bool IsError;
+
+    protected override async Task OnInitializedAsync() => await LoadBrandsAsync();
+
+    private async Task LoadBrandsAsync()
+    {
+        IsLoading = true;
+        var res = await BrandService.GetAllAsync();
+        if (res.Success && res.Data != null)
+            Brands = res.Data;
+        IsLoading = false;
+    }
+
+    private void OpenCreateForm()
+    {
+        EditingBrandId = null;
+        FormModel = new BrandUpsertDto();
+        ShowForm = true;
+    }
+
+    private void OpenEditForm(BrandDto brand)
+    {
+        EditingBrandId = brand.Id;
+        FormModel = new BrandUpsertDto
+        {
+            Name = brand.Name,
+            Slug = brand.Slug,
+            Country = brand.Country,
+            WebsiteUrl = brand.WebsiteUrl,
+            AverageLeadTimeDays = brand.AverageLeadTimeDays
+        };
+        ShowForm = true;
+    }
+
+    private void CloseForm() => ShowForm = false;
+
+    private async Task SaveBrandAsync()
+    {
+        IsSaving = true;
+        var res = EditingBrandId.HasValue
+            ? await BrandService.UpdateAsync(EditingBrandId.Value, FormModel)
+            : await BrandService.CreateAsync(FormModel);
+
+        IsError = !res.Success;
+        StatusMessage = res.Message;
+
+        if (res.Success)
+        {
+            ShowForm = false;
+            await LoadBrandsAsync();
+        }
+        IsSaving = false;
+    }
+
+    private async Task DeleteBrandAsync(int id)
+    {
+        var res = await BrandService.DeleteAsync(id);
+        IsError = !res.Success;
+        StatusMessage = res.Message;
+        if (res.Success)
+            await LoadBrandsAsync();
+    }
+}

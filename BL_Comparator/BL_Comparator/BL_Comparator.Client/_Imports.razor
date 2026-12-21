@@ -20,11 +20,21 @@
 @using BL_Comparator.Shared.DTOs.Auth
 @using BL_Comparator.Shared.DTOs.Users
 @using BL_Comparator.Shared.DTOs.Role
+@using BL_Comparator.Shared.DTOs.Categories
+@using BL_Comparator.Shared.DTOs.Brands
+@using BL_Comparator.Shared.DTOs.Products
+@using BL_Comparator.Shared.DTOs.Search
+@using BL_Comparator.Shared.Extensions
 
 @inject IAddressService AddressService
 @inject IAuthService AuthService
 @inject IUserService UserService
 @inject IRoleService RoleService
+@inject IBrandService BrandService
+@inject ICategoryService CategoryService
+@inject IProductService ProductService
+@inject ICloudinaryService CloudinaryService
+@inject CurrencyStateService CurrencyState
 @inject ToastService ToastService
 @inject NavigationManager Navigation
 @inject IJSRuntime JS

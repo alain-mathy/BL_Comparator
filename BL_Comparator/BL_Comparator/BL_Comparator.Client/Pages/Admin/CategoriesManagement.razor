@@ -1,0 +1,269 @@
+﻿@page "/admin/categories"
+
+@rendermode @(new InteractiveAutoRenderMode(prerender: false))
+@attribute [Authorize(Roles = nameof(UserRole.Admin) + "," + nameof(UserRole.Manager))]
+
+<PageTitle>Manage Categories & Specs - B2B Back-Office</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0">Categories & Technical Attributes</h2>
+            <small class="text-muted">Define product categories, SVG icons, and comparison criteria</small>
+        </div>
+        <button class="btn btn-primary d-flex align-items-center gap-2" @onclick="OpenCreateForm">
+            <svg xmlns="http://w3.org" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            New Category
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="alert @(IsError ? "alert-danger" : "alert-success") alert-dismissible fade show">
+            @StatusMessage
+            <button type="button" class="btn-close" @onclick="() => StatusMessage = null"></button>
+        </div>
+    }
+
+    @if (ShowForm)
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-light fw-bold">
+                @(EditingCategoryId.HasValue ? "Edit Category" : "Create New Category")
+            </div>
+            <div class="card-body">
+                <EditForm Model="FormModel" OnValidSubmit="SaveCategoryAsync">
+                    <DataAnnotationsValidator />
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">Category Name *</label>
+                            <InputText class="form-control" @bind-Value="FormModel.Name" />
+                            <ValidationMessage For="@(() => FormModel.Name)" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Slug (optional)</label>
+                            <InputText class="form-control" @bind-Value="FormModel.Slug" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Description</label>
+                            <InputText class="form-control" @bind-Value="FormModel.Description" />
+                        </div>
+                        <div class="col-md-10">
+                            <label class="form-label">Inline SVG Markup</label>
+                            <InputTextArea class="form-control font-monospace" rows="2" @bind-Value="FormModel.IconSvg" placeholder="<svg ...>...</svg>" />
+                        </div>
+                        <div class="col-md-2 d-flex flex-column align-items-center justify-content-center border rounded bg-light">
+                            <small class="text-muted mb-1">SVG Preview</small>
+                            @if (!string.IsNullOrWhiteSpace(FormModel.IconSvg))
+                            {
+                                <div>@((MarkupString)FormModel.IconSvg)</div>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="mb-0">Comparison Attribute Definitions</h5>
+                        <button type="button" class="btn btn-sm btn-outline-primary" @onclick="AddAttributeRow">
+                            + Add Attribute
+                        </button>
+                    </div>
+
+                    <div class="table-responsive border rounded mb-4">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Attribute Name *</th>
+                                    <th style="width:110px;">Unit</th>
+                                    <th style="width:150px;">Data Type</th>
+                                    <th style="width:180px;">Winner Logic</th>
+                                    <th style="width:90px;">Filterable</th>
+                                    <th style="width:80px;">Order</th>
+                                    <th style="width:50px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var attr in FormModel.AttributeDefinitions)
+                                {
+                                    <tr>
+                                        <td>
+                                            <InputText class="form-control form-control-sm" @bind-Value="attr.Name" placeholder="e.g., RAM, Weight" />
+                                        </td>
+                                        <td>
+                                            <InputText class="form-control form-control-sm" @bind-Value="attr.Unit" placeholder="GB, kg" />
+                                        </td>
+                                        <td>
+                                            <InputSelect class="form-select form-select-sm" @bind-Value="attr.DataType">
+                                                @foreach (var dt in Enum.GetValues<AttributeDataType>())
+                                                {
+                                                    <option value="@dt">@dt</option>
+                                                }
+                                            </InputSelect>
+                                        </td>
+                                        <td>
+                                            <select class="form-select form-select-sm"
+                                                    value="@(attr.HigherIsBetter?.ToString() ?? "null")"
+                                                    @onchange="@(e => attr.HigherIsBetter = e.Value?.ToString() switch { "True" => true, "False" => false, _ => null })">
+                                                <option value="True">Higher is better</option>
+                                                <option value="False">Lower is better</option>
+                                                <option value="null">Neutral (No winner)</option>
+                                            </select>
+                                        </td>
+                                        <td class="text-center">
+                                            <InputCheckbox class="form-check-input" @bind-Value="attr.IsFilterable" />
+                                        </td>
+                                        <td>
+                                            <InputNumber class="form-control form-control-sm" @bind-Value="attr.DisplayOrder" />
+                                        </td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => FormModel.AttributeDefinitions.Remove(attr)">X</button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success" disabled="@IsSaving">
+                            @(IsSaving ? "Saving..." : "Save Category")
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" @onclick="() => ShowForm = false">Cancel</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    }
+
+    @if (IsLoading)
+    {
+        <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var cat in Categories)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    @if (!string.IsNullOrWhiteSpace(cat.IconSvg))
+                                    {
+                                        <span class="text-primary">@((MarkupString)cat.IconSvg)</span>
+                                    }
+                                    <h5 class="card-title mb-0">@cat.Name</h5>
+                                </div>
+                                <span class="badge bg-secondary">@cat.ProductCount products</span>
+                            </div>
+                            <p class="text-muted small">@cat.Description</p>
+                            <div class="mb-3">
+                                <small class="fw-bold text-uppercase text-muted d-block mb-1">Attributes (@cat.AttributeDefinitions.Count):</small>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @foreach (var attr in cat.AttributeDefinitions)
+                                    {
+                                        <span class="badge bg-light text-dark border">
+                                            @attr.Name @(string.IsNullOrEmpty(attr.Unit) ? "" : $"({attr.Unit})")
+                                        </span>
+                                    }
+                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenEditForm(cat)">
+                                        Edit
+                                    </button>
+
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteCategoryAsync(cat.Id)">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<CategoryDto> Categories = new();
+    private CategoryUpsertDto FormModel = new();
+    private int? EditingCategoryId;
+    private bool ShowForm;
+    private bool IsLoading = true;
+    private bool IsSaving;
+    private string? StatusMessage;
+    private bool IsError;
+    protected override async Task OnInitializedAsync() => await LoadCategoriesAsync();
+    private async Task LoadCategoriesAsync()
+    {
+        IsLoading = true;
+        var res = await CategoryService.GetAllAsync();
+        if (res.Success && res.Data != null)
+            Categories = res.Data;
+        IsLoading = false;
+    }
+    private void OpenCreateForm()
+    {
+        EditingCategoryId = null;
+        FormModel = new CategoryUpsertDto
+        {
+            AttributeDefinitions = [new AttributeDefinitionUpsertDto { DisplayOrder = 1 }]
+        };
+        ShowForm = true;
+    }
+    private void OpenEditForm(CategoryDto cat)
+    {
+        EditingCategoryId = cat.Id;
+        FormModel = new CategoryUpsertDto
+        {
+            Name = cat.Name,
+            Slug = cat.Slug,
+            Description = cat.Description,
+            IconSvg = cat.IconSvg,
+            AttributeDefinitions = cat.AttributeDefinitions.Select(a => new AttributeDefinitionUpsertDto
+            {
+                Id = a.Id,
+                Name = a.Name,
+                Unit = a.Unit,
+                DataType = a.DataType,
+                IsFilterable = a.IsFilterable,
+                HigherIsBetter = a.HigherIsBetter,
+                DisplayOrder = a.DisplayOrder
+            }).ToList()
+        };
+        ShowForm = true;
+    }
+    private void AddAttributeRow()
+    {
+        FormModel.AttributeDefinitions.Add(new AttributeDefinitionUpsertDto
+        {
+            DisplayOrder = FormModel.AttributeDefinitions.Count + 1
+        });
+    }
+    private async Task SaveCategoryAsync()
+    {
+        IsSaving = true;
+        var res = EditingCategoryId.HasValue
+        ? await CategoryService.UpdateAsync(EditingCategoryId.Value, FormModel)
+        : await CategoryService.CreateAsync(FormModel);
+        IsError = !res.Success;
+        StatusMessage = res.Message;
+        if (res.Success)
+        {
+            ShowForm = false;
+            await LoadCategoriesAsync();
+        }
+        IsSaving = false;
+    }
+    private async Task DeleteCategoryAsync(int id)
+    {
+        var res = await CategoryService.DeleteAsync(id);
+        IsError = !res.Success;
+        StatusMessage = res.Message;
+        if (res.Success)
+            await LoadCategoriesAsync();
+    }
+}

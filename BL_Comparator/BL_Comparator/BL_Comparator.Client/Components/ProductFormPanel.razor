@@ -1,0 +1,220 @@
+﻿
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-light fw-bold">
+        @(IsEditing ? "Edit Product" : "Create New Product")
+    </div>
+    <div class="card-body">
+        <EditForm Model="Model" OnValidSubmit="OnSubmit">
+            <DataAnnotationsValidator />
+
+            <div class="row g-3">
+                <div class="col-lg-8">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">SKU *</label>
+                            <InputText class="form-control" @bind-Value="Model.Sku" />
+                            <ValidationMessage For="@(() => Model.Sku)" />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Product Name *</label>
+                            <InputText class="form-control" @bind-Value="Model.Name" />
+                            <ValidationMessage For="@(() => Model.Name)" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Category *</label>
+                            <select class="form-select" value="@Model.CategoryId" @onchange="HandleCategoryChange">
+                                <option value="0">-- Select Category --</option>
+                                @foreach (var cat in Categories)
+                                {
+                                    <option value="@cat.Id">@cat.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Brand *</label>
+                            <InputSelect class="form-select" @bind-Value="Model.BrandId">
+                                <option value="0">-- Select Brand --</option>
+                                @foreach (var brand in Brands)
+                                {
+                                    <option value="@brand.Id">@brand.Name</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Model Reference</label>
+                            <InputText class="form-control" @bind-Value="Model.Model" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Short Description</label>
+                            <InputTextArea class="form-control" rows="2" @bind-Value="Model.ShortDescription" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Base Price (@CurrencyState.CurrentCurrency.GetSymbol()) *</label>
+                            <InputNumber class="form-control" @bind-Value="Model.BasePrice" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Promo Price (@CurrencyState.CurrentCurrency.GetSymbol())</label>
+                            <InputNumber class="form-control" @bind-Value="Model.DiscountPrice" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Min Order Qty *</label>
+                            <InputNumber class="form-control" @bind-Value="Model.MinOrderQuantity" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Stock Qty *</label>
+                            <InputNumber class="form-control" @bind-Value="Model.StockQuantity" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Rating (0-5)</label>
+                            <InputNumber class="form-control" @bind-Value="Model.Rating" />
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <InputCheckbox class="form-check-input" @bind-Value="Model.IsFeatured" id="chkFeatured" />
+                                <label class="form-check-label" for="chkFeatured">Featured Product</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <ProductImageUploader @bind-ImageUrl="Model.ImageUrl" @bind-ImagePublicId="Model.ImagePublicId" />
+                </div>
+            </div>
+
+            <hr class="my-4" />
+
+            <!-- Technical Specifications & Volume Pricing -->
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <h6>Technical Specifications</h6>
+                    @if (CategoryAttributes.Count == 0)
+                    {
+                        <p class="text-muted small">Select a category to fill technical specifications.</p>
+                    }
+                    else
+                    {
+                        <div class="row g-2">
+                            @foreach (var attrDef in CategoryAttributes)
+                            {
+                                var inputItem = Model.Attributes.FirstOrDefault(a => a.AttributeDefinitionId == attrDef.Id);
+                                if (inputItem != null)
+                                {
+                                    <div class="col-md-6">
+                                        <label class="form-label small mb-1">
+                                            @attrDef.Name @(string.IsNullOrEmpty(attrDef.Unit) ? "" : $"({attrDef.Unit})")
+                                        </label>
+                                        @if (attrDef.DataType == AttributeDataType.Boolean)
+                                        {
+                                            <select class="form-select form-select-sm" @bind="inputItem.Value">
+                                                <option value="">-- Select --</option>
+                                                <option value="true">Yes</option>
+                                                <option value="false">No</option>
+                                            </select>
+                                        }
+                                        else
+                                        {
+                                            <input type="@(attrDef.DataType == AttributeDataType.Text ? "text" : "number")"
+                                                   step="any"
+                                                   class="form-control form-control-sm"
+                                                   @bind="inputItem.Value" />
+                                        }
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0">B2B Volume Pricing Tiers</h6>
+                        <button type="button" class="btn btn-sm btn-outline-primary" @onclick="AddTier">+ Add Tier</button>
+                    </div>
+                    @if (Model.PriceTiers.Count == 0)
+                    {
+                        <p class="text-muted small">No volume discounts configured.</p>
+                    }
+                    else
+                    {
+                        <table class="table table-sm table-bordered mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Min Qty</th>
+                                    <th>Max Qty (empty = ∞)</th>
+                                    <th>Unit Price (€)</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var tier in Model.PriceTiers)
+                                {
+                                    <tr>
+                                        <td><InputNumber class="form-control form-control-sm" @bind-Value="tier.MinQuantity" /></td>
+                                        <td><InputNumber class="form-control form-control-sm" @bind-Value="tier.MaxQuantity" /></td>
+                                        <td><InputNumber class="form-control form-control-sm" @bind-Value="tier.UnitPrice" /></td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => Model.PriceTiers.Remove(tier)">X</button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-success" disabled="@IsSaving">
+                    @(IsSaving ? "Saving..." : "Save Product")
+                </button>
+                <button type="button" class="btn btn-outline-secondary" @onclick="OnCancel">Cancel</button>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ProductUpsertDto Model { get; set; } = default!;
+    [Parameter, EditorRequired] public List<CategoryDto> Categories { get; set; } = [];
+    [Parameter, EditorRequired] public List<BrandDto> Brands { get; set; } = [];
+    [Parameter] public bool IsEditing { get; set; }
+    [Parameter] public bool IsSaving { get; set; }
+    [Parameter] public EventCallback OnSubmit { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+    private List<AttributeDefinitionDto> CategoryAttributes = [];
+    
+    protected override void OnParametersSet()
+    {
+        if (Model.CategoryId > 0)
+        {
+            var cat = Categories.FirstOrDefault(c => c.Id == Model.CategoryId);
+            CategoryAttributes = cat?.AttributeDefinitions ?? [];
+            CurrencyState.OnChange += StateHasChanged;
+        }
+        else
+        {
+            CategoryAttributes = [];
+        }
+    }
+    
+    private void HandleCategoryChange(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var catId)) return;
+        Model.CategoryId = catId;
+        var cat = Categories.FirstOrDefault(c => c.Id == catId);
+        CategoryAttributes = cat?.AttributeDefinitions ?? [];
+        Model.Attributes = CategoryAttributes.Select(def => new ProductAttributeInputDto
+        {
+            AttributeDefinitionId = def.Id,
+            Value = Model.Attributes.FirstOrDefault(a => a.AttributeDefinitionId == def.Id)?.Value ?? string.Empty
+        }).ToList();
+    }
+    
+    private void AddTier() => Model.PriceTiers.Add(new ProductPriceTierDto { MinQuantity = 5, UnitPrice = Model.BasePrice });
+
+    private void Dispose()
+    {
+        CurrencyState.OnChange -= StateHasChanged;
+    }   
+}

@@ -1,0 +1,217 @@
+﻿@page "/admin/products"
+@rendermode @(new InteractiveAutoRenderMode(prerender: false))
+@attribute [Authorize(Roles = nameof(UserRole.Admin) + "," + nameof(UserRole.Manager))]
+
+<PageTitle>Manage Products - B2B Back-Office</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0">B2B Product Catalog</h2>
+            <small class="text-muted">Manage products, Cloudinary images, volume pricing tiers, and specifications</small>
+        </div>
+        <button class="btn btn-primary d-flex align-items-center gap-2" @onclick="OpenCreateForm">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            New Product
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="alert @(IsError ? "alert-danger" : "alert-success") alert-dismissible fade show">
+            @StatusMessage
+            <button type="button" class="btn-close" @onclick="() => StatusMessage = null"></button>
+        </div>
+    }
+
+    @if (ShowForm)
+    {
+        <ProductFormPanel Model="FormModel"
+                          Categories="Categories"
+                          Brands="Brands"
+                          IsEditing="EditingProductId.HasValue"
+                          IsSaving="IsSaving"
+                          OnSubmit="SaveProductAsync"
+                          OnCancel="() => ShowForm = false" />
+    }
+
+    @if (IsLoading)
+    {
+        <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Image</th>
+                            <th>SKU / Name</th>
+                            <th>Category</th>
+                            <th>Brand</th>
+                            <th>Base Price</th>
+                            <th>Best Tier</th>
+                            <th>Stock</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Products)
+                        {
+                            <tr>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(p.ImageUrl))
+                                    {
+                                        <img src="@p.ImageUrl" alt="@p.Name" class="rounded" style="width: 44px; height: 44px; object-fit: cover;" />
+                                    }
+                                    else
+                                    {
+                                        <div class="bg-light border rounded d-flex align-items-center justify-content-center text-muted" style="width: 44px; height: 44px;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                                            </svg>
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@p.Name</div>
+                                    <small class="text-muted">@p.Sku</small>
+                                </td>
+                                <td>@p.CategoryName</td>
+                                <td>@p.BrandName</td>
+                                <td>@((p.DiscountPrice ?? p.BasePrice).ToCurrency(CurrencyState.CurrentCurrency))</td>
+                                <td>
+                                    <span class="badge bg-success-subtle text-success border border-success">
+                                        @p.LowestTierUnitPrice.ToCurrency(CurrencyState.CurrentCurrency)
+                                    </span>
+                                </td>
+                                <td>@p.StockQuantity</td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => OpenEditFormAsync(p.Id)">Edit</button>
+                                    <AuthorizeView Roles="Admin">
+                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteProductAsync(p.Id)">Delete</button>
+                                    </AuthorizeView>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<ProductListItemDto> Products = [];
+    private List<CategoryDto> Categories = [];
+    private List<BrandDto> Brands = [];
+
+    private ProductUpsertDto FormModel = new();
+    private int? EditingProductId;
+    private bool ShowForm;
+    private bool IsLoading = true;
+    private bool IsSaving;
+    private string? StatusMessage;
+    private bool IsError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var catTask = CategoryService.GetAllAsync();
+        var brandTask = BrandService.GetAllAsync();
+        await Task.WhenAll(catTask, brandTask);
+
+        if (catTask.Result.Success && catTask.Result.Data != null) Categories = catTask.Result.Data;
+        if (brandTask.Result.Success && brandTask.Result.Data != null) Brands = brandTask.Result.Data;
+
+        await LoadProductsAsync();
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        IsLoading = true;
+        var res = await ProductService.SearchAsync(new ProductSearchRequest { PageSize = 100 });
+        if (res.Success && res.Data != null) Products = res.Data.Results.Items;
+        IsLoading = false;
+        CurrencyState.OnChange += StateHasChanged;
+    }
+
+    private void OpenCreateForm()
+    {
+        EditingProductId = null;
+        FormModel = new ProductUpsertDto();
+        ShowForm = true;
+    }
+
+    private async Task OpenEditFormAsync(int productId)
+    {
+        var res = await ProductService.GetByIdAsync(productId);
+        if (!res.Success || res.Data == null) return;
+
+        var p = res.Data;
+        var cat = Categories.FirstOrDefault(c => c.Id == p.CategoryId);
+
+        EditingProductId = p.Id;
+        FormModel = new ProductUpsertDto
+        {
+            Sku = p.Sku,
+            Name = p.Name,
+            Model = p.Model,
+            ShortDescription = p.ShortDescription,
+            ImageUrl = p.ImageUrl,
+            ImagePublicId = p.ImagePublicId,
+            BasePrice = p.BasePrice,
+            DiscountPrice = p.DiscountPrice,
+            MinOrderQuantity = p.MinOrderQuantity,
+            StockQuantity = p.StockQuantity,
+            Rating = p.Rating,
+            IsFeatured = p.IsFeatured,
+            CategoryId = p.CategoryId,
+            BrandId = p.BrandId,
+            Attributes = (cat?.AttributeDefinitions ?? []).Select(def => new ProductAttributeInputDto
+            {
+                AttributeDefinitionId = def.Id,
+                Value = p.Attributes.FirstOrDefault(a => a.AttributeDefinitionId == def.Id)?.Value ?? string.Empty
+            }).ToList(),
+            PriceTiers = p.PriceTiers.Select(t => new ProductPriceTierDto
+            {
+                Id = t.Id,
+                MinQuantity = t.MinQuantity,
+                MaxQuantity = t.MaxQuantity,
+                UnitPrice = t.UnitPrice
+            }).ToList()
+        };
+        ShowForm = true;
+    }
+
+    private async Task SaveProductAsync()
+    {
+        IsSaving = true;
+        var res = EditingProductId.HasValue
+            ? await ProductService.UpdateAsync(EditingProductId.Value, FormModel)
+            : await ProductService.CreateAsync(FormModel);
+
+        IsError = !res.Success;
+        StatusMessage = res.Message;
+
+        if (res.Success)
+        {
+            ShowForm = false;
+            await LoadProductsAsync();
+        }
+        IsSaving = false;
+    }
+
+    private async Task DeleteProductAsync(int id)
+    {
+        var res = await ProductService.DeleteAsync(id);
+        IsError = !res.Success;
+        StatusMessage = res.Message;
+        if (res.Success) await LoadProductsAsync();
+    }
+
+    public void Dispose()
+    {
+        CurrencyState.OnChange -= StateHasChanged;
+    }
+}

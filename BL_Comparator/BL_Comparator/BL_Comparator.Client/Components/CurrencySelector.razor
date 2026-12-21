@@ -1,0 +1,34 @@
+﻿
+@inject CurrencyStateService CurrencyState
+
+<div class="d-inline-flex align-items-center">
+    <select class="form-select form-select-sm w-auto bg-light border-secondary-subtle fw-semibold"
+            aria-label="Select currency"
+            value="@CurrencyState.CurrentCurrency"
+            @onchange="OnCurrencyChanged">
+        @foreach (var curr in Enum.GetValues<Currency>())
+        {
+            <option value="@curr">@curr (@curr.GetSymbol())</option>
+        }
+    </select>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        CurrencyState.OnChange += StateHasChanged;
+    }
+
+    private void OnCurrencyChanged(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<Currency>(e.Value?.ToString(), out var selected))
+        {
+            CurrencyState.SetCurrency(selected);
+        }
+    }
+
+    public void Dispose()
+    {
+        CurrencyState.OnChange -= StateHasChanged;
+    }
+}

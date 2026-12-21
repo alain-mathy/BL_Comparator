@@ -31,7 +31,7 @@ namespace BL_Comparator.Controllers
             var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
 
             if (!allowedExtensions.Contains(ext))
-                return BadRequest(ServiceResponse<CloudinaryUploadResultDto>.Fail("Invalid image format. Allowed: JPG, PNG, WEBP."));
+                return BadRequest(ServiceResponse<CloudinaryUploadResultDto>.Fail("Invalid image format. Allowed: JPG, JPEG, PNG, WEBP."));
 
             if (file.Length > 5 * 1024 * 1024) // 5 MB max
                 return BadRequest(ServiceResponse<CloudinaryUploadResultDto>.Fail("File size exceeds 5 MB limit."));

@@ -5,11 +5,8 @@
         <div class="d-flex align-items-center gap-3">
             @if (!context.User.IsInRole(nameof(UserRole.Admin)))
             {
-                <!-- Quick access to My xxx (Users & Managers) -->
-                <a href="/my-xxx" class="btn btn-outline-primary btn-sm fw-semibold d-flex align-items-center gap-2">
-                    <i class="bi bi-bookmark-check"></i>
-                    <span>My xxx</span>
-                </a>
+                <!-- Quick access to currency selector (Users & Managers) -->
+                <CurrencySelector />
 
                 <!-- Dropdown visible for Users & Managers -->
                 <div class="dropdown position-relative">
@@ -54,6 +51,7 @@
             else
             {
                 <!-- Static display for Admin -->
+                <CurrencySelector />
                 <span class="text-dark small fw-semibold">
                     <i class="bi bi-shield-lock text-primary me-1"></i>
                     Hello, @GetDisplayName(context.User)
