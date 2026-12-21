@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="BL_Comparator/BL_Comparator.Shared/BL_Comparator.Shared.csproj" />
+  <Project Path="BL_Comparator/BL_Comparator/BL_Comparator.Client/BL_Comparator.Client.csproj" />
+  <Project Path="BL_Comparator/BL_Comparator/BL_Comparator/BL_Comparator.csproj" />
+</Solution>
