@@ -53,6 +53,14 @@ builder.Services.AddScoped<IAuthService, ServerAuthService>();
 builder.Services.AddScoped<IUserService, ServerUserService>();
 builder.Services.AddScoped<IRoleService, ServerRoleService>();
 builder.Services.AddScoped<IEmailService, ServerMigaduEmailService>();
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddScoped<ICloudinaryService, ServerCloudinaryService>();
+builder.Services.AddScoped<IBrandService, ServerBrandService>();
+builder.Services.AddScoped<ICategoryService, ServerCategoryService>();
+builder.Services.AddScoped<IProductService, ServerProductService>();
+builder.Services.AddScoped<IComparisonService, ServerComparisonService>();
+
 
 builder.Services.AddScoped<ToastService>();
 builder.Services.AddScoped<IAddressService, ClientAddressService>();

@@ -20,5 +20,12 @@ builder.Services.AddScoped<IAddressService, ClientAddressService>();
 builder.Services.AddScoped<IAuthService, ClientAuthService>();
 builder.Services.AddScoped<IUserService, ClientUserService>();
 builder.Services.AddScoped<IRoleService, ClientRoleService>();
+builder.Services.AddScoped<IBrandService, ClientBrandService>();
+builder.Services.AddScoped<ICategoryService, ClientCategoryService>();
+builder.Services.AddScoped<IProductService, ClientProductService>();
+builder.Services.AddScoped<IComparisonService, ClientComparisonService>();
+builder.Services.AddScoped<ICloudinaryService, ClientCloudinaryService>();
+builder.Services.AddScoped<ComparisonStateService>();
+
 
 await builder.Build().RunAsync();
